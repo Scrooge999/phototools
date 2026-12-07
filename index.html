@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Фото-Конвертер и Редактор 4 в 1 — PNG, JPG, WEBP, обрезка и пипетка</title>
+  <meta name="description" content="Бесплатный онлайн конвертер и редактор картинок: смена формата PNG, JPG, WEBP, сжатие веса, обрезка, поворот, водяной знак и пипетка цветов прямо в браузере.">
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --box-bg: #f8fafc;
+      --shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+    }
+
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --box-bg: #0f172a;
+      --shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 920px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .logo {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .theme-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 36px 20px;
+      text-align: center;
+      background: var(--box-bg);
+      cursor: pointer;
+      transition: 0.2s;
+      margin-bottom: 20px;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--primary);
+    }
+
+    .drop-zone p {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .drop-zone span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .workspace {
+      display: none;
+      grid-template-columns: 1fr 320px;
+      gap: 24px;
+    }
+
+    @media (max-width: 768px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .preview-area {
+      background: var(--box-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 320px;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 440px;
+      border-radius: 8px;
+      cursor: crosshair;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .meta-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background: var(--box-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 4px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .panel {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel.active {
+      display: flex;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    select, input[type="text"], input[type="range"] {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--box-bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    input[type="range"] {
+      padding: 0;
+      accent-color: var(--primary);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .sec-btn {
+      background: var(--box-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sec-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .color-preview {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--box-bg);
+    }
+
+    .color-swatch {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #2563eb;
+      flex-shrink: 0;
+    }
+
+    .download-btn {
+      width: 100%;
+      margin-top: 18px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 13px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .download-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .seo-block {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .seo-block h2 {
+      font-size: 18px;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .seo-block ul {
+      padding-left: 20px;
+      margin-top: 8px;
+    }
+
+    footer {
+      margin-top: 18px;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">🖼️ PhotoTools 4 в 1</div>
+    <button class="theme-btn" id="themeBtn">🌙 Тёмная</button>
+  </header>
+
+  <main class="card">
+    <h1>Фото-Конвертер и Редактор</h1>
+    <p class="subtitle">Конвертация PNG / JPG / WEBP, сжатие, обрезка, водяной знак и пипетка цветов</p>
+
+    <div class="drop-zone" id="dropZone">
+      <p>📁 Нажмите или перетащите картинку сюда</p>
+      <span>Поддерживаются PNG, JPG, WEBP, GIF — обработка идёт прямо в браузере</span>
+      <input type="file" id="fileInput" accept="image/*" hidden>
+    </div>
+
+    <div class="workspace" id="workspace">
+      <div class="preview-area">
+        <canvas id="canvas"></canvas>
+        <div class="meta-bar">
+          <span id="dimInfo">Размер: —</span>
+          <span id="sizeInfo">Вес файла: расчёт...</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="convert">Формат</button>
+          <button class="tab-btn" data-tab="crop">Обрезка</button>
+          <button class="tab-btn" data-tab="watermark">Знак</button>
+          <button class="tab-btn" data-tab="picker">Пипетка</button>
+        </div>
+
+        <div class="panel active" id="tab-convert">
+          <label>Формат сохранения
+            <select id="formatSelect">
+              <option value="image/webp">WEBP (минимальный вес)</option>
+              <option value="image/jpeg">JPG / JPEG</option>
+              <option value="image/png">PNG (без потерь)</option>
+            </select>
+          </label>
+          <label>Качество сжатия: <span id="qualVal">85%</span>
+            <input type="range" id="qualityRange" min="10" max="100" value="85">
+          </label>
+          <button class="sec-btn" id="resetBtn">🔄 Загрузить другое фото</button>
+        </div>
+
+        <div class="panel" id="tab-crop">
+          <label>Поворот и отражение</label>
+          <div class="btn-row">
+            <button class="sec-btn" id="rotLeftBtn">↺ Налево 90°</button>
+            <button class="sec-btn" id="rotRightBtn">↻ Направо 90°</button>
+            <button class="sec-btn" id="flipHBtn">⇄ Отразить гор.</button>
+            <button class="sec-btn" id="flipVBtn">⇅ Отразить верт.</button>
+          </div>
+          <label>Обрезка по пропорциям
+            <select id="aspectSelect">
+              <option value="orig">Оригинал (без обрезки)</option>
+              <option value="1:1">1:1 (Квадрат / Аватарка)</option>
+              <option value="16:9">16:9 (Превью видео)</option>
+              <option value="4:3">4:3 (Стандартное фото)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="panel" id="tab-watermark">
+          <label>Текст водяного знака
+            <input type="text" id="wmText" placeholder="Введите ваш текст...">
+          </label>
+          <label>Позиция
+            <select id="wmPos">
+              <option value="br">Снизу справа</option>
+              <option value="bl">Снизу слева</option>
+              <option value="center">По центру</option>
+              <option value="tr">Сверху справа</option>
+            </select>
+          </label>
+          <label>Прозрачность: <span id="wmOpVal">50%</span>
+            <input type="range" id="wmOpacity" min="10" max="100" value="50">
+          </label>
+        </div>
+
+        <div class="panel" id="tab-picker">
+          <p style="font-size:13px; color:var(--muted);">Кликните в любую точку картинки слева, чтобы узнать её точный цвет:</p>
+          <div class="color-preview">
+            <div class="color-swatch" id="colorSwatch"></div>
+            <div>
+              <div id="hexOut" style="font-weight:700; font-size:15px;">#2563EB</div>
+              <div id="rgbOut" style="font-size:12px; color:var(--muted);">rgb(37, 99, 235)</div>
+            </div>
+          </div>
+          <button class="sec-btn" id="copyHexBtn">📋 Скопировать HEX</button>
+        </div>
+
+        <button class="download-btn" id="downloadBtn">⬇️ Скачать готовую картинку</button>
+      </div>
+    </div>
+  </main>
+
+  <section class="seo-block">
+    <h2>О сервисе «Фото-Конвертер и Редактор 4 в 1»</h2>
+    <p>Бесплатный онлайн-инструмент для быстрой работы с изображениями прямо в браузере без загрузки файлов на сторонние серверы и без потери конфиденциальности:</p>
+    <ul>
+      <li><strong>Конвертер и сжатие картинок:</strong> мгновенный перевод между форматами PNG, JPG и WEBP с регулировкой качества и уменьшением веса файла.</li>
+      <li><strong>Обрезка и поворот:</strong> поворот на 90 градусов, зеркальное отражение и автоматическая центрированная обрезка под форматы 1:1, 16:9 и 4:3.</li>
+      <li><strong>Наложение водяного знака:</strong> защита авторских фотографий и картинок полупрозрачной текстовой подписью.</li>
+      <li><strong>Пипетка цветов (Color Picker):</strong> точное определение HEX и RGB кодов любого пикселя на изображении в один клик.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Все изображения обрабатываются локально в вашем браузере
+  </footer>
+</div>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const workspace = document.getElementById('workspace');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+const formatSelect = document.getElementById('formatSelect');
+const qualityRange = document.getElementById('qualityRange');
+const qualVal = document.getElementById('qualVal');
+const aspectSelect = document.getElementById('aspectSelect');
+const wmText = document.getElementById('wmText');
+const wmPos = document.getElementById('wmPos');
+const wmOpacity = document.getElementById('wmOpacity');
+const wmOpVal = document.getElementById('wmOpVal');
+const dimInfo = document.getElementById('dimInfo');
+const sizeInfo = document.getElementById('sizeInfo');
+
+let originalImg = null;
+let angle = 0;
+let flipH = 1;
+let flipV = 1;
+let currentBlobUrl = null;
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files && fileInput.files[0]) loadFile(fileInput.files[0]);
+});
+document.getElementById('resetBtn').addEventListener('click', () => fileInput.click());
+
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      originalImg = img;
+      angle = 0;
+      flipH = 1;
+      flipV = 1;
+      aspectSelect.value = 'orig';
+      dropZone.style.display = 'none';
+      workspace.style.display = 'grid';
+      render();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function render() {
+  if (!originalImg) return;
+
+  const isRotated = Math.abs(angle % 180) === 90;
+  const baseW = isRotated ? originalImg.height : originalImg.width;
+  const baseH = isRotated ? originalImg.width : originalImg.height;
+
+  const tempCanvas = document.createElement('canvas');
+  tempCanvas.width = baseW;
+  tempCanvas.height = baseH;
+  const tCtx = tempCanvas.getContext('2d');
+  tCtx.translate(baseW / 2, baseH / 2);
+  tCtx.rotate((angle * Math.PI) / 180);
+  tCtx.scale(flipH, flipV);
+  tCtx.drawImage(originalImg, -originalImg.width / 2, -originalImg.height / 2);
+
+  let cropW = baseW;
+  let cropH = baseH;
+  const aspect = aspectSelect.value;
+  if (aspect !== 'orig') {
+    const [aw, ah] = aspect.split(':').map(Number);
+    const targetRatio = aw / ah;
+    if (baseW / baseH > targetRatio) {
+      cropW = Math.round(baseH * targetRatio);
+    } else {
+      cropH = Math.round(baseW / targetRatio);
+    }
+  }
+
+  const sx = Math.round((baseW - cropW) / 2);
+  const sy = Math.round((baseH - cropH) / 2);
+
+  canvas.width = cropW;
+  canvas.height = cropH;
+
+  if (formatSelect.value === 'image/jpeg') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, cropW, cropH);
+  } else {
+    ctx.clearRect(0, 0, cropW, cropH);
+  }
+
+  ctx.drawImage(tempCanvas, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
+
+  const text = wmText.value.trim();
+  if (text) {
+    const fontSize = Math.max(16, Math.round(cropW * 0.045));
+    ctx.font = `bold ${fontSize}px sans-serif`;
+    ctx.globalAlpha = wmOpacity.value / 100;
+    const pad = Math.round(fontSize * 0.8);
+    let x = cropW - pad;
+    let y = cropH - pad;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+
+    if (wmPos.value === 'bl') { x = pad; ctx.textAlign = 'left'; }
+    if (wmPos.value === 'tr') { y = pad; ctx.textBaseline = 'top'; }
+    if (wmPos.value === 'center') { x = cropW / 2; y = cropH / 2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; }
+
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillText(text, x + 2, y + 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, x, y);
+    ctx.globalAlpha = 1;
+  }
+
+  dimInfo.textContent = `Размер: ${cropW} × ${cropH} px`;
+  updateBlobSize();
+}
+
+function updateBlobSize() {
+  const mime = formatSelect.value;
+  const q = qualityRange.value / 100;
+  canvas.toBlob(blob => {
+    if (!blob) return;
+    if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+    currentBlobUrl = URL.createObjectURL(blob);
+    const kb = (blob.size / 1024).toFixed(1);
+    sizeInfo.textContent = `Вес файла: ~${kb} КБ`;
+  }, mime, q);
+}
+
+formatSelect.addEventListener('change', render);
+qualityRange.addEventListener('input', () => {
+  qualVal.textContent = qualityRange.value + '%';
+  updateBlobSize();
+});
+aspectSelect.addEventListener('change', render);
+wmText.addEventListener('input', render);
+wmPos.addEventListener('change', render);
+wmOpacity.addEventListener('input', () => {
+  wmOpVal.textContent = wmOpacity.value + '%';
+  render();
+});
+
+document.getElementById('rotLeftBtn').addEventListener('click', () => { angle = (angle - 90) % 360; render(); });
+document.getElementById('rotRightBtn').addEventListener('click', () => { angle = (angle + 90) % 360; render(); });
+document.getElementById('flipHBtn').addEventListener('click', () => { flipH *= -1; render(); });
+document.getElementById('flipVBtn').addEventListener('click', () => { flipV *= -1; render(); });
+
+canvas.addEventListener('click', e => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = Math.floor((e.clientX - rect.left) * scaleX);
+  const y = Math.floor((e.clientY - rect.top) * scaleY);
+  const pixel = ctx.getImageData(x, y, 1, 1).data;
+  const hex = '#' + [pixel[0], pixel[1], pixel[2]].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+  document.getElementById('colorSwatch').style.background = hex;
+  document.getElementById('hexOut').textContent = hex;
+  document.getElementById('rgbOut').textContent = `rgb(${pixel[0]}, ${pixel[1]}, ${pixel[2]})`;
+});
+
+document.getElementById('copyHexBtn').addEventListener('click', () => {
+  const hex = document.getElementById('hexOut').textContent;
+  navigator.clipboard.writeText(hex);
+  const btn = document.getElementById('copyHexBtn');
+  btn.textContent = '✅ Скопировано!';
+  setTimeout(() => btn.textContent = '📋 Скопировать HEX', 1500);
+});
+
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  if (!currentBlobUrl) return;
+  const ext = formatSelect.value.split('/')[1].replace('jpeg', 'jpg');
+  const a = document.createElement('a');
+  a.href = currentBlobUrl;
+  a.download = `edited-image.${ext}`;
+  a.click();
+});
+
+const themeBtn = document.getElementById('themeBtn');
+themeBtn.addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  themeBtn.textContent = document.body.classList.contains('dark') ? '☀ Светлая' : '🌙 Тёмная';
+});
+</script>
+
+</body>
+</html>
